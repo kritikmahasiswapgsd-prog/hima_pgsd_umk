@@ -1,1 +1,0 @@
-# hima_pgsd_umk
