@@ -74,9 +74,28 @@
                 <button onclick="cetakSemuaDokumen()" class="bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-xs text-white px-3.5 py-2 rounded-xl transition flex items-center gap-2">
                     <i class="fa-solid fa-print"></i> Cetak Rekap Tabel Resmi
                 </button>
-                <button onclick="kirimSemuaWA()" class="bg-emerald-600 hover:bg-emerald-500 text-xs text-white font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-2">
-                    <i class="fa-brands fa-whatsapp"></i> Share Rekap Resmi ke WA
-                </button>
+
+                <!-- Dropdown Pilihan Share WA -->
+                <div class="relative">
+                    <button onclick="toggleShareMenu(event)" class="bg-emerald-600 hover:bg-emerald-500 text-xs text-white font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-brands fa-whatsapp"></i> Share ke WA <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                    </button>
+                    <div id="shareWaMenu" class="hidden absolute right-0 mt-2 w-64 bg-[#06140c] border border-[#22c55e]/50 rounded-2xl shadow-2xl p-1.5 z-50 text-left">
+                        <button onclick="kirimSemuaGabunganWA()" class="w-full text-left px-3 py-2.5 rounded-xl text-xs text-white hover:bg-[#22c55e]/20 flex items-center gap-2 transition">
+                            <i class="fa-solid fa-layer-group text-[#4ade80] w-4"></i>
+                            <span>Share Semua (Foto + Umum)</span>
+                        </button>
+                        <button onclick="kirimFotoSajaWA()" class="w-full text-left px-3 py-2.5 rounded-xl text-xs text-white hover:bg-[#22c55e]/20 flex items-center gap-2 transition">
+                            <i class="fa-solid fa-image text-[#38bdf8] w-4"></i>
+                            <span>Share dari Foto Saja (+ Nama Kegiatan)</span>
+                        </button>
+                        <button onclick="kirimUmumSajaWA()" class="w-full text-left px-3 py-2.5 rounded-xl text-xs text-white hover:bg-[#22c55e]/20 flex items-center gap-2 transition">
+                            <i class="fa-solid fa-envelope-open-text text-emerald-400 w-4"></i>
+                            <span>Share dari Umum Saja</span>
+                        </button>
+                    </div>
+                </div>
+
                 <button onclick="logout()" class="bg-rose-600 hover:bg-rose-500 text-xs text-white px-3.5 py-2 rounded-xl transition">
                     Logout
                 </button>
@@ -128,10 +147,13 @@
                         </h2>
                         <p class="text-xs text-slate-300 mt-0.5">Masukan mahasiswa yang dikirim saat mengklik foto di galeri.</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center flex-wrap gap-2">
                         <select id="filterFotoKomentar" onchange="renderKomentarFoto()" class="px-3 py-1.5 bg-black/70 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#22c55e]">
                             <option value="ALL">Semua Kegiatan</option>
                         </select>
+                        <button onclick="kirimFotoSajaWA()" class="bg-emerald-600/80 hover:bg-emerald-600 text-xs text-white font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp"></i> Share Foto
+                        </button>
                         <span id="totalKomentarFoto" class="text-xs bg-black/70 text-slate-200 px-3 py-1 rounded-full border border-slate-700 font-semibold">
                             Total: 0
                         </span>
@@ -145,16 +167,21 @@
 
             <!-- Pemantauan Aspirasi dengan Tombol Hapus -->
             <section>
-                <div class="flex justify-between items-center mb-4 no-print">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 no-print">
                     <div>
                         <h2 class="text-xl font-bold text-white flex items-center gap-2">
                             <i class="fa-solid fa-list-check text-[#0ea5e9]"></i> Seluruh Aspirasi Masuk
                         </h2>
                         <p class="text-xs text-slate-300 mt-0.5">Klik pada kartu aspirasi untuk melihat isi lengkapnya.</p>
                     </div>
-                    <span id="totalAspirasi" class="text-xs bg-black/70 text-slate-200 px-3 py-1 rounded-full border border-slate-700 font-semibold">
-                        Total: 0
-                    </span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="kirimUmumSajaWA()" class="bg-emerald-600/80 hover:bg-emerald-600 text-xs text-white font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp"></i> Share Umum
+                        </button>
+                        <span id="totalAspirasi" class="text-xs bg-black/70 text-slate-200 px-3 py-1 rounded-full border border-slate-700 font-semibold">
+                            Total: 0
+                        </span>
+                    </div>
                 </div>
 
                 <div id="aspirasiList" class="space-y-3"></div>
@@ -168,6 +195,19 @@
         let listAspirasi = [];
         let listGaleri = [];
         let listKomentarFoto = [];
+
+        function toggleShareMenu(e) {
+            e.stopPropagation();
+            const menu = document.getElementById('shareWaMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', () => {
+            const menu = document.getElementById('shareWaMenu');
+            if (menu && !menu.classList.contains('hidden')) {
+                menu.classList.add('hidden');
+            }
+        });
 
         async function apiGet(params) {
             const query = new URLSearchParams(params).toString();
@@ -365,16 +405,25 @@
             }
         }
 
+        function getNamaKegiatanByFotoId(fotoId) {
+            const foto = listGaleri.find(g => String(g.id) === String(fotoId));
+            return foto ? foto.judul : `Kegiatan #${fotoId || '-'}`;
+        }
+
+        function getFilteredKomentarFoto() {
+            const filterSelect = document.getElementById('filterFotoKomentar');
+            const selectedFotoId = filterSelect ? filterSelect.value : 'ALL';
+            return selectedFotoId === 'ALL'
+                ? listKomentarFoto
+                : listKomentarFoto.filter(k => String(k.foto_id) === String(selectedFotoId));
+        }
+
         function renderKomentarFoto() {
             const container = document.getElementById('komentarFotoAdminList');
-            const filterSelect = document.getElementById('filterFotoKomentar');
             const badge = document.getElementById('totalKomentarFoto');
             if (!container) return;
 
-            const selectedFotoId = filterSelect ? filterSelect.value : 'ALL';
-            const filtered = selectedFotoId === 'ALL'
-                ? listKomentarFoto
-                : listKomentarFoto.filter(k => String(k.foto_id) === String(selectedFotoId));
+            const filtered = getFilteredKomentarFoto();
 
             if (badge) badge.innerText = `Total: ${filtered.length}`;
             container.innerHTML = '';
@@ -389,8 +438,7 @@
             }
 
             filtered.forEach((k, idx) => {
-                const foto = listGaleri.find(g => String(g.id) === String(k.foto_id));
-                const namaKegiatan = foto ? foto.judul : `Kegiatan #${k.foto_id || '-'}`;
+                const namaKegiatan = getNamaKegiatanByFotoId(k.foto_id);
                 const dateStr = k.created_at ? new Date(k.created_at).toLocaleString('id-ID') : '-';
                 const isAnonim = !k.nama || String(k.nama).toLowerCase() === 'anonim';
 
@@ -405,7 +453,12 @@
                                 <span class="text-xs font-bold text-white">${isAnonim ? '🔒 Anonim' : k.nama}</span>
                                 ${!isAnonim && k.nim_kelas && k.nim_kelas !== '-' ? `<span class="text-xs text-slate-300">(${k.nim_kelas})</span>` : ''}
                             </div>
-                            <span class="text-[10px] text-slate-300">${dateStr}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-300">${dateStr}</span>
+                                <button onclick="kirimSatuKomentarWA('${k.id}')" class="text-xs bg-emerald-600/30 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 transition">
+                                    <i class="fa-brands fa-whatsapp"></i> Share 1 WA
+                                </button>
+                            </div>
                         </div>
                         <p class="text-xs text-slate-100 leading-relaxed whitespace-pre-line bg-black/60 p-3 rounded-xl border border-slate-800/80">${k.pesan}</p>
                     </div>
@@ -487,14 +540,15 @@
             const nimKelas = isAnonim ? '-' : `${item.nim || '-'} / ${item.kelas || '-'}`;
             const waktuMasuk = item.created_at ? new Date(item.created_at).toLocaleString('id-ID') : '-';
 
-            const txt = `📋 *LAPORAN ASPIRASI MAHASISWA*
+            const txt = `📋 *[ASPIRASI UMUM] LAPORAN MAHASISWA*
 🏛️ *HIMA PGSD UMK (Kabinet Karsa Baskara)*
 --------------------------------------------------
+*🗂️ Jenis Masukan:* Aspirasi Umum (Non-Foto)
 *📅 Waktu Masuk:* ${waktuMasuk}
 *👤 Pengirim:* ${namaPengirim}
 *🎓 NIM / Kelas:* ${nimKelas}
 --------------------------------------------------
-*💬 Isi Aspirasi / Kritik / Saran:*
+*💬 Isi Aspirasi Umum:*
 ${item.pesan}
 --------------------------------------------------
 _Pesan ini diteruskan secara resmi melalui Portal Aspirasi HIMA PGSD UMK._`;
@@ -502,30 +556,136 @@ _Pesan ini diteruskan secara resmi melalui Portal Aspirasi HIMA PGSD UMK._`;
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
         }
 
-        function kirimSemuaWA() {
-            if(listAspirasi.length === 0) return alert("Belum ada aspirasi masuk.");
-            
-            let sortedData = [...listAspirasi].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+        function kirimSatuKomentarWA(id) {
+            const item = listKomentarFoto.find(k => String(k.id) === String(id));
+            if(!item) return;
 
-            let txt = `📊 *REKAPITULASI RESMI ASPIRASI MAHASISWA*
+            const isAnonim = !item.nama || String(item.nama).toLowerCase() === 'anonim';
+            const namaPengirim = isAnonim ? 'Mahasiswa (Anonim)' : item.nama;
+            const nimKelas = (!isAnonim && item.nim_kelas && item.nim_kelas !== '-') ? item.nim_kelas : '-';
+            const namaKegiatan = getNamaKegiatanByFotoId(item.foto_id);
+            const waktuMasuk = item.created_at ? new Date(item.created_at).toLocaleString('id-ID') : '-';
+
+            const txt = `🖼️ *[KRITIK & SARAN FOTO] LAPORAN KEGIATAN*
 🏛️ *HIMA PGSD UMK (Kabinet Karsa Baskara)*
-📋 *Total Aspirasi Masuk:* ${sortedData.length} Data
-==================================================\n\n`;
+--------------------------------------------------
+*🗂️ Jenis Masukan:* Kritik & Saran Foto Kegiatan
+*🏷️ Nama Kegiatan:* ${namaKegiatan}
+*📅 Waktu Masuk:* ${waktuMasuk}
+*👤 Pengirim:* ${namaPengirim}
+*🎓 NIM / Kelas:* ${nimKelas}
+--------------------------------------------------
+*💬 Isi Kritik / Saran Foto:*
+${item.pesan}
+--------------------------------------------------
+_Pesan ini diteruskan secara resmi melalui Portal Aspirasi HIMA PGSD UMK._`;
 
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
+        }
+
+        function formatRekapUmumText(dataList) {
+            const sortedData = [...dataList].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            let text = "";
             sortedData.forEach((item, idx) => {
                 const isAnonim = !item.nama || String(item.nama).toLowerCase() === 'anonim';
                 const nama = isAnonim ? 'Mahasiswa (Anonim)' : item.nama;
                 const info = isAnonim ? 'Tanpa Identitas' : `${item.nim || '-'} / ${item.kelas || '-'}`;
                 const waktu = item.created_at ? new Date(item.created_at).toLocaleString('id-ID') : '-';
-                
-                txt += `*${idx + 1}. ${nama}* (${info})\n`;
-                txt += `🕒 _${waktu}_\n`;
-                txt += `💬 "${item.pesan}"\n\n--------------------------------------------------\n\n`;
-            });
 
-            txt += `_Laporan rekapitulasi ini dikelola resmi oleh HIMA PGSD UMK._`;
+                text += `*${idx + 1}. [Aspirasi Umum] ${nama}* (${info})\n`;
+                text += `🕒 _${waktu}_\n`;
+                text += `💬 "${item.pesan}"\n\n--------------------------------------------------\n\n`;
+            });
+            return text;
+        }
+
+        function formatRekapFotoText(dataList) {
+            const sortedData = [...dataList].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            let text = "";
+            sortedData.forEach((item, idx) => {
+                const isAnonim = !item.nama || String(item.nama).toLowerCase() === 'anonim';
+                const nama = isAnonim ? 'Mahasiswa (Anonim)' : item.nama;
+                const info = (!isAnonim && item.nim_kelas && item.nim_kelas !== '-') ? item.nim_kelas : 'Tanpa Identitas';
+                const kegiatan = getNamaKegiatanByFotoId(item.foto_id);
+                const waktu = item.created_at ? new Date(item.created_at).toLocaleString('id-ID') : '-';
+
+                text += `*${idx + 1}. [Komentar Foto] ${nama}* (${info})\n`;
+                text += `🏷️ *Nama Kegiatan:* ${kegiatan}\n`;
+                text += `🕒 _${waktu}_\n`;
+                text += `💬 "${item.pesan}"\n\n--------------------------------------------------\n\n`;
+            });
+            return text;
+        }
+
+        function kirimUmumSajaWA() {
+            if(listAspirasi.length === 0) return alert("Belum ada aspirasi umum masuk.");
+
+            const txt = `📋 *REKAPITULASI ASPIRASI UMUM MAHASISWA*
+🏛️ *HIMA PGSD UMK (Kabinet Karsa Baskara)*
+🗂️ *Sumber Data:* Aspirasi Umum (Non-Foto)
+📋 *Total Aspirasi Umum:* ${listAspirasi.length} Data
+==================================================\n\n` +
+                formatRekapUmumText(listAspirasi) +
+                `_Laporan rekapitulasi aspirasi umum ini dikelola resmi oleh HIMA PGSD UMK._`;
 
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
+        }
+
+        function kirimFotoSajaWA() {
+            const fotoData = getFilteredKomentarFoto();
+            if(fotoData.length === 0) return alert("Belum ada kritik atau saran pada foto kegiatan.");
+
+            const filterSelect = document.getElementById('filterFotoKomentar');
+            const namaKegiatanFilter = (filterSelect && filterSelect.value !== 'ALL')
+                ? getNamaKegiatanByFotoId(filterSelect.value)
+                : 'Semua Nama Kegiatan';
+
+            const txt = `🖼️ *REKAPITULASI KRITIK & SARAN FOTO KEGIATAN*
+🏛️ *HIMA PGSD UMK (Kabinet Karsa Baskara)*
+🗂️ *Sumber Data:* Kritik & Saran Foto Kegiatan
+🏷️ *Nama Kegiatan:* ${namaKegiatanFilter}
+📋 *Total Kritik/Saran Foto:* ${fotoData.length} Data
+==================================================\n\n` +
+                formatRekapFotoText(fotoData) +
+                `_Laporan rekapitulasi kritik & saran foto kegiatan ini dikelola resmi oleh HIMA PGSD UMK._`;
+
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
+        }
+
+        function kirimSemuaGabunganWA() {
+            const fotoData = getFilteredKomentarFoto();
+            if(listAspirasi.length === 0 && fotoData.length === 0) {
+                return alert("Belum ada aspirasi umum maupun kritik/saran foto masuk.");
+            }
+
+            const filterSelect = document.getElementById('filterFotoKomentar');
+            const namaKegiatanFilter = (filterSelect && filterSelect.value !== 'ALL')
+                ? getNamaKegiatanByFotoId(filterSelect.value)
+                : 'Semua Nama Kegiatan';
+
+            let txt = `📊 *REKAPITULASI GABUNGAN (ASPIRASI UMUM & KRITIK FOTO)*
+🏛️ *HIMA PGSD UMK (Kabinet Karsa Baskara)*
+🏷️ *Cakupan Nama Kegiatan (Foto):* ${namaKegiatanFilter}
+📋 *Aspirasi Umum:* ${listAspirasi.length} Data | *Kritik/Saran Foto:* ${fotoData.length} Data
+==================================================\n\n`;
+
+            txt += `📋 *BAGIAN 1: ASPIRASI UMUM (NON-FOTO)*\n--------------------------------------------------\n\n`;
+            txt += listAspirasi.length > 0
+                ? formatRekapUmumText(listAspirasi)
+                : `_Belum ada aspirasi umum masuk._\n\n--------------------------------------------------\n\n`;
+
+            txt += `🖼️ *BAGIAN 2: KRITIK & SARAN FOTO KEGIATAN (NAMA KEGIATAN: ${namaKegiatanFilter})*\n--------------------------------------------------\n\n`;
+            txt += fotoData.length > 0
+                ? formatRekapFotoText(fotoData)
+                : `_Belum ada kritik atau saran pada foto kegiatan._\n\n--------------------------------------------------\n\n`;
+
+            txt += `_Laporan rekapitulasi gabungan ini dikelola resmi oleh HIMA PGSD UMK._`;
+
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
+        }
+
+        function kirimSemuaWA() {
+            kirimSemuaGabunganWA();
         }
 
         function cetakSemuaDokumen() {
